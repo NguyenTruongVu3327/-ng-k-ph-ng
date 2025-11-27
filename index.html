@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Login — Hệ thống đặt phòng</title>
+<style>
+:root{--bg:#0f1724;--card:#0b1220;--accent:#4f46e5;--glass:rgba(255,255,255,0.06)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,#071129 0%,#081226 100%);font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#e6eef8}
+.wrap{width:920px;display:grid;grid-template-columns:1fr 420px;gap:28px;padding:28px}
+.left{padding:28px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+.right{background:var(--card);padding:22px;border-radius:14px;box-shadow:0 6px 18px rgba(2,6,23,0.7)}
+h1{margin:0 0 8px;font-size:26px}
+p.lead{margin:0;color:#a7b3cf}
+label{display:block;margin-top:12px;color:#9fb0df;font-size:13px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;margin-top:6px}
+button{margin-top:14px;padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:white;cursor:pointer}
+.small{font-size:13px;color:#9fb0df}
+.card-note{background:var(--glass);padding:12px;border-radius:10px}
+@media(max-width:980px){.wrap{grid-template-columns:1fr;max-width:92vw}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="left">
+    <h1>Hệ thống đăng ký phòng họp</h1>
+    <p class="lead">Tạo và quản lý lịch họp, đính kèm tài liệu từ Google Drive, nhắc họp trên Google Calendar.</p>
+  </div>
+
+  <div class="right">
+    <h2 style="margin:0 0 4px">Đăng nhập / Đăng ký</h2>
+    <div class="small">Sử dụng email và mật khẩu </div>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="name@domain.com" />
+    <label for="password">Mật khẩu</label>
+    <input id="password" type="password" placeholder="••••••••" />
+
+    <div style="display:flex;gap:8px">
+      <button id="loginBtn">Đăng nhập</button>
+      <button id="registerBtn" style="background:#0ea5a3">Đăng ký</button>
+    </div>
+
+    <div id="msg" style="margin-top:12px;color:#ffd7d7"></div>
+  </div>
+</div>
+
+<script>
+// Kiểm tra session đã tồn tại → chuyển thẳng booking
+if(localStorage.getItem('rb_session')){
+  window.location.href = 'booking.html';
+}
+
+// Quản lý người dùng bằng localStorage
+function getUsers(){ return JSON.parse(localStorage.getItem('rb_users')||'{}'); }
+function saveUsers(users){ localStorage.setItem('rb_users', JSON.stringify(users)); }
+
+document.getElementById('registerBtn').addEventListener('click', ()=>{
+  const email = document.getElementById('email').value.trim();
+  const pwd = document.getElementById('password').value;
+  if(!email.includes('@') || pwd.length<4){ msg.textContent='Email hoặc mật khẩu không hợp lệ.'; return; }
+  const users = getUsers();
+  if(users[email]){ msg.textContent='Tài khoản đã tồn tại.'; return; }
+  users[email] = {password: pwd, created: Date.now()}; saveUsers(users);
+  msg.style.color='lightgreen'; msg.textContent='Đăng ký thành công. Bạn có thể đăng nhập bây giờ.';
+});
+
+document.getElementById('loginBtn').addEventListener('click', ()=>{
+  const email = document.getElementById('email').value.trim();
+  const pwd = document.getElementById('password').value;
+  const users = getUsers();
+  if(users[email] && users[email].password===pwd){
+    localStorage.setItem('rb_session', email); // lưu session
+    window.location.href = 'booking.html';
+  } else { msg.style.color='salmon'; msg.textContent='Email hoặc mật khẩu sai.'; }
+});
+</script>
+
+</body>
+</html>

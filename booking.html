@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Booking — Hệ thống đặt phòng</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --accent:#2563eb; --accent-2:#1d4ed8;
+  --muted:#6b7280; --danger:#ef4444; --ok:#10b981;
+  --shadow: 0 6px 20px rgba(15,23,42,0.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:var(--bg);color:#0b1220;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+.header{
+  background:linear-gradient(90deg, #ffffff 0%, #fbfdff 100%);
+  padding:18px 22px;box-shadow:var(--shadow);display:flex;gap:16px;align-items:center;justify-content:space-between;
+}
+.header .brand{font-weight:700; font-size:16px}
+.header .actions{display:flex;gap:8px;align-items:center}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;border:none;background:var(--accent);color:#fff;
+  cursor:pointer;font-weight:600;
+}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(37,99,235,0.12)}
+.btn.warn{background:#f59e0b}
+.btn.danger{background:var(--danger)}
+.container{max-width:1100px;margin:20px auto;padding:0 16px}
+.grid{
+  display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start;
+}
+@media(max-width:920px){ .grid{grid-template-columns:1fr} }
+.card{background:var(--card);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-title{margin:0 0 12px 0;font-size:16px;font-weight:600}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.room{padding:12px;border-radius:10px;border:1px solid #eef3fb;background:linear-gradient(180deg,#fff,#fbfdff)}
+.room .name{font-weight:600}
+.room .meta{color:var(--muted);font-size:13px;margin-top:6px}
+.room.available{border-color:rgba(16,185,129,0.12);box-shadow:0 6px 12px rgba(16,185,129,0.06)}
+.room.busy{border-color:rgba(239,68,68,0.12);box-shadow:0 6px 12px rgba(239,68,68,0.04)}
+.form-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+label{font-size:13px;color:var(--muted);display:block;margin-top:10px}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef7;margin-top:6px;font-size:14px}
+small.muted{color:var(--muted);font-size:13px}
+.controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.event-list{list-style:none;padding:0;margin:0}
+.event-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px;border-radius:8px;border:1px solid #eef3fb;margin-bottom:8px}
+.event-main{display:flex;flex-direction:column}
+.event-meta{color:var(--muted);font-size:13px;margin-top:6px}
+.event-actions{display:flex;gap:8px;align-items:center}
+.kv{font-weight:600;color:var(--muted);font-size:12px;margin-right:8px}
+.toolbar{display:flex;gap:8px;align-items:center}
+.helper{font-size:13px;color:var(--muted);margin-top:8px}
+.footer-note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.small-btn{padding:6px 8px;border-radius:8px;border:none;background:#f3f4f6;color:#111;cursor:pointer;font-weight:600}
+.tag{background:#f1f5f9;padding:6px 8px;border-radius:999px;font-weight:600;color:var(--muted);font-size:13px}
+.badge{padding:6px 8px;border-radius:8px;font-weight:700;font-size:12px}
+.badge.ok{background:rgba(16,185,129,0.12);color:var(--ok)}
+.badge.busy{background:rgba(239,68,68,0.08);color:var(--danger)}
+.empty{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">Hệ thống đặt phòng — Xin chào <span id="userEmail" style="color:var(--accent)"></span></div>
+  <div class="actions">
+    <div class="tag" id="nowIndicator">—</div>
+    <button id="logoutBtn" class="btn danger">Đăng xuất</button>
+  </div>
+</header>
+
+<main class="container">
+  <section class="card">
+    <h2 class="section-title">Danh sách phòng</h2>
+    <div class="rooms" id="roomsList"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h3 class="section-title">Đặt phòng (demo)</h3>
+      <div>
+        <label for="roomSelect">Phòng</label>
+        <select id="roomSelect" aria-label="Chọn phòng"></select>
+
+        <label for="title">Tiêu đề</label>
+        <input id="title" placeholder="Tiêu đề cuộc họp" />
+
+        <div style="display:grid;grid-template-columns:1fr 120px;gap:8px">
+          <div>
+            <label for="start">Ngày & giờ bắt đầu</label>
+            <input id="start" type="datetime-local" />
+          </div>
+          <div>
+            <label for="duration">Thời lượng (phút)</label>
+            <input id="duration" type="number" value="60" min="1" />
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="checkConfBtn" class="btn warn">Kiểm tra trùng</button>
+          <button id="saveLocalBtn" class="btn">Lưu local</button>
+          <button id="clearFormBtn" class="btn ghost">Xóa form</button>
+        </div>
+
+        <div class="helper"></div>
+          <small class="muted">Sự kiện được lưu vào localStorage, chỉ để demo. Bạn có thể xóa hoặc xuất danh sách.</small>
+        </div>
+
+        <hr style="margin-top:14px;border:none;border-top:1px solid #eef3fb">
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="kv">Sự kiện local</div>
+            <small id="eventsCount" class="muted"></small>
+          </div>
+          <div>
+            <button id="exportBtn" class="small-btn">Xuất JSON</button>
+            <button id="clearAllBtn" class="small-btn">Xóa tất cả</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <aside class="card">
+      <h3 class="section-title">Sự kiện đã tạo (local)</h3>
+      <ul id="eventList" class="event-list"></ul>
+      <div class="footer-note">Các sự kiện hiển thị theo thời gian bắt đầu (mới nhất lên trên)</div>
+    </aside>
+  </div>
+</main>
+
+<script>
+// GitHub Copilot: cải thiện logic, bảo toàn session
+const session = localStorage.getItem('rb_session');
+if(!session){ location.href = 'login.html'; }
+document.getElementById('userEmail').textContent = session;
+
+// Rooms demo
+const ROOMS = [
+  {id:'A101', name:'Phòng A101 (20 chỗ)'},
+  {id:'B202', name:'Phòng B202 (12 chỗ)'},
+  {id:'C303', name:'Phòng C303 (Hội trường)'}
+];
+
+const roomsList = document.getElementById('roomsList');
+const roomSelect = document.getElementById('roomSelect');
+ROOMS.forEach(r=>{
+  const el = document.createElement('div');
+  el.className = 'room';
+  el.innerHTML = `<div class="name">${r.name}</div><div class="meta">ID: ${r.id}</div>`;
+  el.dataset.room = r.id;
+  roomsList.appendChild(el);
+  roomSelect.insertAdjacentHTML('beforeend', `<option value="${r.id}">${r.name}</option>`);
+});
+
+// UTIL
+function isoToLocale(iso){
+  try{
+    return new Date(iso).toLocaleString();
+  }catch(e){ return iso; }
+}
+function nowISO(){ return new Date().toISOString(); }
+function safeParseEvents(){ return JSON.parse(localStorage.getItem('demo_events')||'[]'); }
+function saveEvents(arr){ localStorage.setItem('demo_events', JSON.stringify(arr)); renderEvents(); updateRoomStatus(); }
+
+// EVENT STORE API
+function addEvent(ev){
+  const arr = safeParseEvents();
+  arr.push(ev);
+  arr.sort((a,b)=> new Date(b.start) - new Date(a.start)); // newest first
+  saveEvents(arr);
+}
+
+// RENDER EVENTS
+const eventList = document.getElementById('eventList');
+const eventsCount = document.getElementById('eventsCount');
+function renderEvents(){
+  const arr = safeParseEvents();
+  eventsCount.textContent = `${arr.length} sự kiện`;
+  if(!arr.length){
+    eventList.innerHTML = `<li class="empty">Chưa có sự kiện nào.</li>`;
+    return;
+  }
+  eventList.innerHTML = arr.map((e,idx)=>{
+    const s = isoToLocale(e.start);
+    const en = isoToLocale(e.end);
+    return `
+      <li class="event-item" data-idx="${idx}">
+        <div class="event-main">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="font-weight:700">${escapeHtml(e.title)}</div>
+            <div class="badge ${e._conflict? 'busy':'ok'}">${e.room}</div>
+          </div>
+          <div class="event-meta">${s} — ${en} · ${e.duration} phút</div>
+        </div>
+        <div class="event-actions">
+          <button class="small-btn" data-act="delete">Xóa</button>
+          <button class="small-btn" data-act="clone">Nhân bản</button>
+        </div>
+      </li>
+    `;
+  }).join('');
+}
+
+// ESCAPE helper for simple safety
+function escapeHtml(s){ return String(s).replace(/[&<>"'\/]/g, function (c) {
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;'}[c];
+}); }
+
+// FORM HANDLERS
+const chkBtn = document.getElementById('checkConfBtn');
+const saveBtn = document.getElementById('saveLocalBtn');
+const clearFormBtn = document.getElementById('clearFormBtn');
+const clearAllBtn = document.getElementById('clearAllBtn');
+const exportBtn = document.getElementById('exportBtn');
+
+function getFormData(){
+  const title = document.getElementById('title').value.trim() || 'Cuộc họp';
+  const room = document.getElementById('roomSelect').value;
+  const startVal = document.getElementById('start').value;
+  const duration = Math.max(1, parseInt(document.getElementById('duration').value||60));
+  if(!startVal) return {error:'Chọn ngày giờ bắt đầu.'};
+  const start = new Date(startVal);
+  if(isNaN(start)) return {error:'Ngày giờ không hợp lệ.'};
+  const end = new Date(start); end.setMinutes(end.getMinutes()+duration);
+  return {
+    title, room,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    duration
+  };
+}
+
+// Overlap check (closed-open intervals [start, end) )
+function overlaps(aStartISO, aEndISO, bStartISO, bEndISO){
+  return !(new Date(aEndISO) <= new Date(bStartISO) || new Date(aStartISO) >= new Date(bEndISO));
+}
+
+function findConflictsFor(eventObj){
+  const arr = safeParseEvents();
+  return arr.filter(e => e.room === eventObj.room && overlaps(e.start, e.end, eventObj.start, eventObj.end));
+}
+
+chkBtn.addEventListener('click', ()=>{
+  const fd = getFormData();
+  if(fd.error){ alert(fd.error); return; }
+  const conflicts = findConflictsFor(fd);
+  if(conflicts.length){
+    const list = conflicts.map(c => `• ${c.title} — ${isoToLocale(c.start)} → ${isoToLocale(c.end)}`).join('\n');
+    alert(`Phát hiện ${conflicts.length} sự kiện trùng:\n\n${list}`);
+  } else {
+    alert('Không trùng với sự kiện hiện có.');
+  }
+});
+
+saveBtn.addEventListener('click', ()=>{
+  const fd = getFormData();
+  if(fd.error){ alert(fd.error); return; }
+  const conflicts = findConflictsFor(fd);
+  if(conflicts.length){
+    if(!confirm(`Phát hiện ${conflicts.length} sự kiện trùng. Vẫn lưu chứ?`)) return;
+  }
+  const ev = Object.assign({}, fd, {_created: nowISO(), _conflict: conflicts.length>0});
+  addEvent(ev);
+  alert('Đã lưu local.');
+  document.getElementById('title').value = '';
+});
+
+clearFormBtn.addEventListener('click', ()=>{
+  document.getElementById('title').value = '';
+  document.getElementById('start').value = '';
+  document.getElementById('duration').value = 60;
+});
+
+// EVENT LIST ACTIONS (delete/clone)
+eventList.addEventListener('click', (ev)=>{
+  const act = ev.target.getAttribute('data-act');
+  if(!act) return;
+  const li = ev.target.closest('li.event-item');
+  if(!li) return;
+  const idx = parseInt(li.dataset.idx);
+  const arr = safeParseEvents();
+  if(act === 'delete'){
+    if(!confirm('Xóa sự kiện này?')) return;
+    arr.splice(idx,1);
+    saveEvents(arr);
+  } else if(act === 'clone'){
+    const original = arr[idx];
+    const cloned = Object.assign({}, original, {
+      start: new Date(original.end).toISOString(),
+      end: new Date(new Date(original.end).getTime() + original.duration*60000).toISOString(),
+      _created: nowISO()
+    });
+    arr.push(cloned);
+    saveEvents(arr);
+    alert('Đã nhân bản sự kiện (bắt đầu ngay sau sự kiện gốc).');
+  }
+});
+
+// EXPORT / CLEAR ALL
+exportBtn.addEventListener('click', ()=>{
+  const arr = safeParseEvents();
+  const blob = new Blob([JSON.stringify(arr, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'demo_events.json'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+clearAllBtn.addEventListener('click', ()=>{
+  if(!confirm('Xóa tất cả sự kiện local?')) return;
+  localStorage.removeItem('demo_events');
+  renderEvents(); updateRoomStatus();
+});
+
+// LOGOUT
+document.getElementById('logoutBtn').addEventListener('click', ()=>{
+  localStorage.removeItem('rb_session');
+  location.href = 'login.html';
+});
+
+// ROOM STATUS: hiển thị phòng đang bận/đang rảnh theo thời điểm hiện tại
+function updateRoomStatus(){
+  const now = new Date();
+  document.getElementById('nowIndicator').textContent = now.toLocaleTimeString();
+  const arr = safeParseEvents();
+  const roomEls = document.querySelectorAll('.room');
+  roomEls.forEach(el=>{
+    const rid = el.dataset.room;
+    const busy = arr.some(e => e.room === rid && overlaps(e.start, e.end, now.toISOString(), new Date(now.getTime()+1).toISOString()));
+    el.classList.toggle('busy', busy);
+    el.classList.toggle('available', !busy);
+    const badge = el.querySelector('.meta');
+    if(busy){
+      badge.textContent = `ID: ${rid} · Đang họp`;
+    } else {
+      badge.textContent = `ID: ${rid}`;
+    }
+  });
+}
+
+// INITIALIZE
+renderEvents();
+updateRoomStatus();
+
+// refresh room status periodically
+setInterval(updateRoomStatus, 30_000); // 30s
+</script>
+
+</body>
+</html>
